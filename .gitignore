@@ -1,0 +1,56 @@
+# ============================================
+# DADOS REAIS — NUNCA versionar
+# Qualquer dado da pessoa assistida fica FORA do git.
+# ============================================
+data/real/
+data/**/*.pdf
+data/**/*.PDF
+data/**/*.docx
+data/**/*.xlsx
+data/**/*.jpg
+data/**/*.jpeg
+data/**/*.png
+data/**/*.heic
+!data/ficticio/**
+!data/**/*.md
+
+# Segredos e credenciais
+.env
+.env.*
+*.key
+*.pem
+credentials*.json
+token*.json
+secrets/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Modelos e índices locais (grandes demais para o git)
+models/
+*.gguf
+*.safetensors
+*.bin
+chroma/
+chroma_db/
+vectorstore/
+index/
+
+# Logs e temporários
+logs/
+*.log
+tmp/
+.cache/
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
