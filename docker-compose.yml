@@ -1,0 +1,78 @@
+# Stack completa do Assistente Personale IA — Fase 1
+# Uso: cp .env.example .env && docker compose up -d
+#
+# Serviços:
+#   ollama     → LLM local (Mistral 7B) + embeddings        :11434
+#   open-webui → interface de chat (vitrine do projeto)      :8080
+#   n8n        → automações/agentes (Fase 2)                 :5678
+#   chromadb   → banco vetorial do RAG                       :8000
+#
+# ⚠️ Privacidade: nenhum destes serviços deve ser exposto à internet.
+# Acesso apenas na rede local ou via VPN (Tailscale/WireGuard).
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: api-ollama
+    restart: unless-stopped
+    volumes:
+      - ollama_data:/root/.ollama
+    ports:
+      - "11434:11434"
+    environment:
+      # Mantém o modelo carregado em memória por mais tempo (evita reload lento)
+      - OLLAMA_KEEP_ALIVE=30m
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: api-open-webui
+    restart: unless-stopped
+    depends_on:
+      ollama:
+        condition: service_healthy
+    volumes:
+      - open_webui_data:/app/backend/data
+    ports:
+      - "8080:8080"
+    environment:
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - ENABLE_OLLAMA_API=true
+      - WEBUI_AUTH=true          # exige login — obrigatório (dados sensíveis)
+      - TZ=${TZ:-America/Sao_Paulo}
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n
+    container_name: api-n8n
+    restart: unless-stopped
+    volumes:
+      - n8n_data:/home/node/.n8n
+    ports:
+      - "5678:5678"
+    environment:
+      - GENERIC_TIMEZONE=${TZ:-America/Sao_Paulo}
+      - TZ=${TZ:-America/Sao_Paulo}
+      - OLLAMA_HOST=ollama:11434   # base para nós de LLM nos workflows
+      - N8N_SECURE_COOKIE=false    # necessário em acesso HTTP na rede local
+
+  chromadb:
+    image: chromadb/chroma:latest
+    container_name: api-chromadb
+    restart: unless-stopped
+    volumes:
+      - chroma_data:/chroma/chroma
+    ports:
+      - "8000:8000"
+    environment:
+      - IS_PERSISTENT=TRUE
+      - ANONYMIZED_TELEMETRY=FALSE
+
+volumes:
+  ollama_data:
+  open_webui_data:
+  n8n_data:
+  chroma_data:
